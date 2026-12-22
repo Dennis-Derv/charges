@@ -228,7 +228,8 @@
             </div>
             <div class="mb-2">
               <label class="form-label small">Logo URL (optional)</label>
-              <input id="logo" class="form-control form-control-sm" placeholder="https://.../logo.png">
+              <input id="logo" class="form-control form-control-sm" value="logo.png"
+                placeholder="logo.png or https://.../logo.png">
             </div>
             <div class="mb-2">
               <label class="form-label small">Instructor</label>
@@ -245,6 +246,17 @@
             <div class="mb-2">
               <label class="form-label small">Date</label>
               <input id="date" class="form-control form-control-sm" placeholder="October 24, 2025">
+            </div>
+            <div class="mb-2">
+              <label class="form-label small">Certificate ID</label>
+              <input id="certId" class="form-control form-control-sm" value="CRT-2026-0001-FE"
+                placeholder="CRT-2026-0001-FE">
+            </div>
+            <div class="mb-2">
+              <label class="form-label small">Verify Certificate URL</label>
+              <input id="verifyUrl" class="form-control form-control-sm"
+                value="https://digital-services-virid.vercel.app/verify.html?cert=CRT-2026-0001-FE"
+                placeholder="https://digital-services-virid.vercel.app/verify.html?cert=CRT-2026-0001-FE">
             </div>
 
             <div class="d-flex gap-2 mt-2">
@@ -265,7 +277,7 @@
 
         <div class="mt-3 p-3 bg-white rounded shadow-sm small text-muted">
           <p><strong>Data structure</strong></p>
-          <pre>const certificates = [{ platform, logo, instructor, student, course, date }]</pre>
+          <pre>const certificates = [{ platform, logo, instructor, student, course, date, certId, verifyUrl }]</pre>
         </div>
       </div>
 
@@ -283,8 +295,7 @@
             <div class="guilloche"></div>
             <div class="text-center" style="z-index:2">
               <div id="logoImg" class="logo-circle mx-auto mb-3">
-                <img src="https://bf405b85al.ufs.sh/f/PjFaqcYM62U3EbVQvu62Cn8XSKN9FrtBE5VHx1IvPbq7flwT" alt=""
-                  id="logoIcon">
+                <img src="logo.png" alt="Logo" id="logoIcon">
               </div>
 
               <h3 id="platformTitle" class="mb-2 text-uppercase"
@@ -326,9 +337,10 @@
               </div>
 
               <div class="d-flex justify-content-between align-items-end mt-2">
-                <div class="small text-muted">ID: CRT-2026-0001-FE</div>
+                <div id="certIdDisplay" class="small text-muted">ID: CRT-2026-0001-FE</div>
                 <div class="small text-muted">
-                  <a href="https://digital-services-virid.vercel.app/verify.html?cert=CRT-2026-0001-FE"
+                  <a id="verifyLink" href="https://digital-services-virid.vercel.app/verify.html?cert=CRT-2026-0001-FE"
+                    target="_blank" rel="noopener noreferrer"
                     style="color:inherit;text-decoration:underline">Verify Certificate</a>
                 </div>
               </div>
@@ -356,6 +368,13 @@
         const studentEl = document.getElementById('student');
         const courseEl = document.getElementById('course');
         const dateEl = document.getElementById('date');
+        const certIdEl = document.getElementById('certId');
+        const verifyUrlEl = document.getElementById('verifyUrl');
+
+        const DEFAULT_LOGO = 'logo.png';
+        const DEFAULT_CERT_ID = 'CRT-2026-0001-FE';
+        const DEFAULT_VERIFY_BASE = 'https://digital-services-virid.vercel.app/verify.html?cert=';
+        let verifyUrlManuallyEdited = false;
 
         const generateBtn = document.getElementById('generateBtn');
         const saveBtn = document.getElementById('saveBtn');
@@ -368,6 +387,8 @@
         const courseName = document.getElementById('courseName');
         const instructorSign = document.getElementById('instructorSign');
         const issueDate = document.getElementById('issueDate');
+        const certIdDisplay = document.getElementById('certIdDisplay');
+        const verifyLink = document.getElementById('verifyLink');
         const certificateCard = document.getElementById('certificateCard');
         const pdfRoot = document.getElementById('pdfRoot');
 
@@ -388,18 +409,20 @@
           instructorSign.textContent = data.instructor || 'Instructor';
           issueDate.textContent = data.date || new Date().toLocaleDateString();
 
+          const idVal = data.certId || DEFAULT_CERT_ID;
+          const urlVal = data.verifyUrl || (DEFAULT_VERIFY_BASE + encodeURIComponent(idVal));
+          certIdDisplay.textContent = 'ID: ' + idVal;
+          verifyLink.href = urlVal;
+
           // logo handling
-          if (data.logo) {
-            logoWrap.innerHTML = '';
-            const img = document.createElement('img');
-            img.src = data.logo;
-            img.alt = data.platform || 'logo';
-            img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover';
-            img.onerror = () => { logoWrap.innerHTML = '<span id="logoIcon">🏫</span>'; };
-            logoWrap.appendChild(img);
-          } else {
-            logoWrap.innerHTML = '<span id="logoIcon">🏫</span>';
-          }
+          const logoSrc = data.logo || DEFAULT_LOGO;
+          logoWrap.innerHTML = '';
+          const img = document.createElement('img');
+          img.src = logoSrc;
+          img.alt = data.platform || 'logo';
+          img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'contain';
+          img.onerror = () => { logoWrap.innerHTML = '<span id="logoIcon">🏫</span>'; };
+          logoWrap.appendChild(img);
         }
 
         // minimal saved certificates logic preserved for UI
@@ -428,18 +451,15 @@
             const imgWrap = document.createElement('div');
             Object.assign(imgWrap.style, { width: '36px', height: '36px', borderRadius: '50%', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f1f5f9' });
 
-            if (c.logo) {
-              const im = document.createElement('img');
-              im.src = c.logo;
-              im.style.width = '100%'; im.style.height = '100%'; im.style.objectFit = 'cover';
-              im.onerror = () => { imgWrap.textContent = '🏫'; };
-              imgWrap.appendChild(im);
-            } else {
-              imgWrap.textContent = '🏫';
-            }
+            const im = document.createElement('img');
+            im.src = c.logo || DEFAULT_LOGO;
+            im.style.width = '100%'; im.style.height = '100%'; im.style.objectFit = 'contain';
+            im.onerror = () => { imgWrap.textContent = '🏫'; };
+            imgWrap.appendChild(im);
 
             const txt = document.createElement('div');
-            txt.innerHTML = `<div class='small fw-semibold'>${escapeHtml(c.student || c.platform || 'Untitled')}</div><div class='small text-muted'>${escapeHtml(c.course || '')}</div>`;
+            const subline = [c.course, c.certId].filter(Boolean).join(' • ');
+            txt.innerHTML = `<div class='small fw-semibold'>${escapeHtml(c.student || c.platform || 'Untitled')}</div><div class='small text-muted'>${escapeHtml(subline)}</div>`;
             left.appendChild(imgWrap); left.appendChild(txt);
 
             const right = document.createElement('div');
@@ -457,11 +477,14 @@
             previewBtn.addEventListener('click', () => {
               const data = certificates[idx];
               platformEl.value = data.platform || '';
-              logoEl.value = data.logo || '';
+              logoEl.value = data.logo || DEFAULT_LOGO;
               instructorEl.value = data.instructor || '';
               studentEl.value = data.student || '';
               courseEl.value = data.course || '';
               dateEl.value = data.date || '';
+              certIdEl.value = data.certId || DEFAULT_CERT_ID;
+              verifyUrlEl.value = data.verifyUrl || (DEFAULT_VERIFY_BASE + encodeURIComponent(certIdEl.value));
+              verifyUrlManuallyEdited = Boolean(data.verifyUrl && data.verifyUrl !== DEFAULT_VERIFY_BASE + encodeURIComponent(certIdEl.value));
               renderCertificate(data);
             });
 
@@ -472,27 +495,46 @@
           });
         }
 
+        // keep verify URL synced with Certificate ID unless user customized it
+        certIdEl.addEventListener('input', () => {
+          if (!verifyUrlManuallyEdited) {
+            const idVal = certIdEl.value.trim() || DEFAULT_CERT_ID;
+            verifyUrlEl.value = DEFAULT_VERIFY_BASE + encodeURIComponent(idVal);
+          }
+        });
+
+        verifyUrlEl.addEventListener('input', () => {
+          const expected = DEFAULT_VERIFY_BASE + encodeURIComponent(certIdEl.value.trim() || DEFAULT_CERT_ID);
+          verifyUrlManuallyEdited = verifyUrlEl.value.trim() !== expected;
+        });
+
         // generate / save handlers
         generateBtn.addEventListener('click', () => {
+          const idVal = certIdEl.value.trim() || DEFAULT_CERT_ID;
           const data = {
             platform: platformEl.value.trim(),
             logo: logoEl.value.trim(),
             instructor: instructorEl.value.trim(),
             student: studentEl.value.trim(),
             course: courseEl.value.trim(),
-            date: dateEl.value.trim()
+            date: dateEl.value.trim(),
+            certId: idVal,
+            verifyUrl: verifyUrlEl.value.trim() || (DEFAULT_VERIFY_BASE + encodeURIComponent(idVal))
           };
           renderCertificate(data);
         });
 
         saveBtn.addEventListener('click', () => {
+          const idVal = certIdEl.value.trim() || DEFAULT_CERT_ID;
           const data = {
             platform: platformEl.value.trim(),
             logo: logoEl.value.trim(),
             instructor: instructorEl.value.trim(),
             student: studentEl.value.trim(),
             course: courseEl.value.trim(),
-            date: dateEl.value.trim()
+            date: dateEl.value.trim(),
+            certId: idVal,
+            verifyUrl: verifyUrlEl.value.trim() || (DEFAULT_VERIFY_BASE + encodeURIComponent(idVal))
           };
           if (!data.student || !data.course) {
             alert('Please provide at least a student name and course name before saving.');
@@ -591,11 +633,13 @@
         if (!certificates.length) {
           const example = {
             platform: 'Apex Academy',
-            logo: '',
+            logo: DEFAULT_LOGO,
             instructor: 'Dr. Sarah West',
             student: 'Alex Morgan',
             course: 'Frontend Developer — Advanced',
-            date: 'October 24, 2025'
+            date: 'October 24, 2025',
+            certId: DEFAULT_CERT_ID,
+            verifyUrl: DEFAULT_VERIFY_BASE + encodeURIComponent(DEFAULT_CERT_ID)
           };
           renderCertificate(example);
         } else {

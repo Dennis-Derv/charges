@@ -43,55 +43,86 @@
 const certificates = [
   {
     id: "CRT-2026-0001-FE",
-    platform: "Digital Hub Academy",
+    platform: "Dennixhub Limited",
     student: "Joheobe Jaden Ominyi",
     course: "Frontend Web Developement",
     date: "January 12, 2026"
   },
-//   {
-//     id: "CRT-2026-0002-FE",
-//     platform: "Apex Academy",
-//     student: "Jamie Collins",
-//     course: "Frontend Developer — Beginner",
-//     date: "November 2, 2025"
-//   }
+  {
+    id: "CRT-2026-0002-FE",
+    platform: "Dennixhub Limited",
+    student: "Marcel Ekwe",
+    course: "Fullstack Web Development",
+    date: "December 31, 2026"
+  }
 ];
 
 /* 🔎 READ CERT ID FROM URL */
 const params = new URLSearchParams(window.location.search);
-const certId = params.get('cert');
+const certId = (params.get('cert') || '').trim();
 
 const resultEl = document.getElementById('result');
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function findCertificate(id) {
+  const target = id.toLowerCase();
+  const hardcoded = certificates.find(c => (c.id || '').trim().toLowerCase() === target);
+  if (hardcoded) return hardcoded;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('certificates_v1') || '[]');
+    const match = saved.find(c => (c.certId || '').trim().toLowerCase() === target);
+    if (match) {
+      return {
+        id: match.certId,
+        platform: match.platform || 'Dennixhub Limited',
+        student: match.student || '',
+        course: match.course || '',
+        date: match.date || ''
+      };
+    }
+  } catch (e) {}
+
+  return null;
+}
 
 if (!certId) {
   resultEl.innerHTML = `<p class="invalid">❌ No certificate ID provided.</p>`;
 } else {
-  const cert = certificates.find(c => c.id === certId);
+  const cert = findCertificate(certId);
 
   if (!cert) {
     resultEl.innerHTML = `
       <p class="invalid"><strong>❌ INVALID CERTIFICATE</strong></p>
       <p class="label">Certificate ID</p>
-      <p>${certId}</p>
+      <p>${escapeHtml(certId)}</p>
     `;
   } else {
     resultEl.innerHTML = `
       <p class="valid"><strong>✅ VALID CERTIFICATE</strong></p>
 
       <p class="label">Certificate ID</p>
-      <p class="value">${cert.id}</p>
+      <p class="value">${escapeHtml(cert.id)}</p>
 
       <p class="label">Student</p>
-      <p class="value">${cert.student}</p>
+      <p class="value">${escapeHtml(cert.student)}</p>
 
       <p class="label">Course</p>
-      <p class="value">${cert.course}</p>
+      <p class="value">${escapeHtml(cert.course)}</p>
 
       <p class="label">Platform</p>
-      <p class="value">${cert.platform}</p>
+      <p class="value">${escapeHtml(cert.platform)}</p>
 
       <p class="label">Date Issued</p>
-      <p class="value">${cert.date}</p>
+      <p class="value">${escapeHtml(cert.date)}</p>
     `;
   }
 }
